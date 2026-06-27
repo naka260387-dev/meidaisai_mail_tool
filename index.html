@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>明大祭 教室部門 メール作成支援ツール</title>
+<style>
+:root {
+  --accent: #8B0000;
+  --accent-dark: #6B0000;
+  --bg: #ffffff;
+  --bg-sub: #f7f7f7;
+  --border: #ddd;
+  --text: #333;
+  --ng-bg: #FFE4E4;
+  --ng-under: #cc0000;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "游ゴシック", "Yu Gothic", "Hiragino Kaku Gothic ProN", "メイリオ", Meiryo, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.7;
+}
+/* ---- header ---- */
+header {
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 24px;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 0.03em;
+}
+/* ---- tabs ---- */
+.tabs {
+  display: flex;
+  background: var(--bg-sub);
+  border-bottom: 2px solid var(--accent);
+  padding: 0 24px;
+}
+.tab-btn {
+  padding: 10px 22px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  color: #555;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: bold; }
+.tab-btn:hover:not(.active) { background: #eee; }
+/* ---- tab content ---- */
+.tab-pane { display: none; padding: 20px 24px; }
+.tab-pane.active { display: block; }
+/* ---- mail layout ---- */
+.mail-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+/* ---- panels ---- */
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+.panel-header {
+  background: var(--bg-sub);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 14px;
+  font-weight: bold;
+  font-size: 13px;
+  color: var(--accent);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel-body { padding: 14px; }
+/* ---- form ---- */
+.form-group { margin-bottom: 12px; }
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  color: #666;
+  margin-bottom: 3px;
+}
+.form-group input[type="text"],
+.form-group input[type="password"],
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+/* ---- preview ---- */
+.preview-body {
+  padding: 14px 16px;
+  min-height: 320px;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.85;
+  color: #222;
+  word-break: break-all;
+}
+.ng-highlight {
+  background: var(--ng-bg);
+  text-decoration: underline;
+  text-decoration-color: var(--ng-under);
+  cursor: help;
+}
+/* ---- action bar ---- */
+.action-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+/* ---- result area ---- */
+.result-area {
+  display: none;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fafafa;
+}
+.result-area.show { display: block; }
+.result-area-header {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  font-weight: bold;
+  font-size: 13px;
+  color: var(--accent);
+}
+.result-area-body {
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.ng-list { list-style: none; }
+.ng-list li { color: #cc0000; padding: 2px 0; }
+.ng-list li::before { content: "⚠ "; }
+/* ---- buttons ---- */
+.btn {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  transition: background 0.15s, opacity 0.15s;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:not(:disabled):hover { background: var(--accent-dark); }
+.btn-secondary { background: #555; color: #fff; }
+.btn-secondary:not(:disabled):hover { background: #333; }
+.btn-outline { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+.btn-outline:not(:disabled):hover { background: #f9efef; }
+.btn-danger { background: #c0392b; color: #fff; }
+.btn-danger:not(:disabled):hover { background: #a93226; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+/* ---- inline message ---- */
+.inline-msg {
+  display: none;
+  font-size: 12px;
+  font-weight: bold;
+  color: #178a35;
+  margin-left: 6px;
+}
+.inline-msg.show { display: inline; }
+/* ---- section heading ---- */
+.sec-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: var(--accent);
+  border-left: 4px solid var(--accent);
+  padding-left: 10px;
+  margin-bottom: 14px;
+  margin-top: 8px;
+}
+/* ---- card ---- */
+.card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  background: #fff;
+  margin-bottom: 16px;
+}
+/* ---- template list ---- */
+.tpl-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #eee;
+  gap: 10px;
+}
+.tpl-item:last-child { border-bottom: none; }
+.tpl-item-info { flex: 1; min-width: 0; }
+.tpl-item-name { font-weight: bold; font-size: 14px; }
+.tpl-item-preview { font-size: 12px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpl-item-btns { display: flex; gap: 6px; flex-shrink: 0; }
+/* ---- rules table ---- */
+.rules-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rules-tbl th {
+  background: var(--bg-sub);
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  font-weight: bold;
+  color: #555;
+  font-size: 12px;
+}
+.rules-tbl td { padding: 6px 10px; border: 1px solid var(--border); }
+.rules-tbl tr:hover td { background: #fef8f8; }
+.ng-word { color: #cc0000; font-weight: bold; }
+.ok-word { color: #006600; }
+/* ---- add form ---- */
+.add-form {
+  background: var(--bg-sub);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.add-form-title { font-size: 13px; font-weight: bold; margin-bottom: 10px; color: #444; }
+.row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.row .form-group { flex: 1; min-width: 100px; margin-bottom: 0; }
+/* ---- loading spinner ---- */
+.spin {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid #ccc;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+/* ---- divider ---- */
+hr.div { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+/* ---- textarea variants ---- */
+textarea.tpl-body  { height: 180px; resize: vertical; font-family: monospace; font-size: 12px; }
+textarea.ai-body   { height: 180px; resize: vertical; font-size: 12px; }
+textarea.free-input {
+  height: 360px;
+  resize: vertical;
+  font-size: 13px;
+  line-height: 1.85;
+  font-family: inherit;
+}
+.hint { font-size: 11px; color: #999; margin-top: 3px; }
+/* ---- settings ---- */
+.settings-wrap { max-width: 480px; }
+</style>
+</head>
+<body>
+
+<header>第142回明大祭実行委員会 参加団体局 教室部門 — メール作成支援ツール</header>
+
+<nav class="tabs">
+  <button class="tab-btn active"  data-tab="mail">✉ メール作成</button>
+  <button class="tab-btn"        data-tab="free">✏ 自由入力チェック</button>
+  <button class="tab-btn"        data-tab="manage">📋 テンプレート・ルール管理</button>
+  <button class="tab-btn"        data-tab="settings">⚙ 設定</button>
+</nav>
+
+<!-- ===== TAB: メール作成 ===== -->
+<div id="tab-mail" class="tab-pane active">
+  <div class="mail-grid">
+
+    <!-- 左：フォーム -->
+    <div class="panel">
+      <div class="panel-header">入力フォーム</div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label>テンプレート</label>
+          <select id="tpl-select">
+            <option value="">— テンプレートを選択 —</option>
+          </select>
+        </div>
+        <div id="var-form"></div>
+      </div>
+    </div>
+
+    <!-- 右：プレビュー + 操作 -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">プレビュー</div>
+        <div class="preview-body" id="preview-body"><span style="color:#bbb;">テンプレートを選択してください。</span></div>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn btn-outline" id="btn-js-check"  onclick="runJSCheck()">表記チェック（JS）</button>
+        <button class="btn btn-secondary" id="btn-ai-check" onclick="runAICheck()">AIチェック（Gemini）</button>
+        <button class="btn btn-primary"  onclick="copyPreview()">コピー</button>
+        <span class="inline-msg" id="copy-msg">コピーしました！</span>
+      </div>
+
+      <div class="result-area" id="result-area">
+        <div class="result-area-header" id="result-title">チェック結果</div>
+        <div class="result-area-body"  id="result-body"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== TAB: 自由入力チェック ===== -->
+<div id="tab-free" class="tab-pane">
+  <div class="mail-grid">
+
+    <!-- 左：テキスト入力 -->
+    <div class="panel">
+      <div class="panel-header">メール本文を入力</div>
+      <div class="panel-body">
+        <textarea id="free-input" class="free-input" placeholder="ここにメール本文を貼り付けるか、直接入力してください。&#10;&#10;テンプレートにないメールもここでチェックできます。"></textarea>
+      </div>
+    </div>
+
+    <!-- 右：プレビュー + 操作 -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">プレビュー（表記チェック後にハイライト表示）</div>
+        <div class="preview-body" id="free-preview"><span style="color:#bbb;">左のテキストエリアに入力してから、チェックを実行してください。</span></div>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn btn-outline"   onclick="runFreeJSCheck()">表記チェック（JS）</button>
+        <button class="btn btn-secondary" id="free-ai-btn" onclick="runFreeAICheck()">AIチェック（Gemini）</button>
+        <button class="btn btn-primary"   onclick="copyFreeInput()">コピー</button>
+        <span class="inline-msg" id="free-copy-msg">コピーしました！</span>
+      </div>
+
+      <div class="result-area" id="free-result-area">
+        <div class="result-area-header" id="free-result-title">チェック結果</div>
+        <div class="result-area-body"   id="free-result-body"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== TAB: テンプレート・ルール管理 ===== -->
+<div id="tab-manage" class="tab-pane">
+
+  <div class="sec-title">テンプレート管理</div>
+  <div class="card" id="tpl-list-card"><!-- js --></div>
+
+  <div class="add-form">
+    <div class="add-form-title" id="tpl-form-title">テンプレートを追加</div>
+    <div class="form-group">
+      <label>テンプレート名</label>
+      <input type="text" id="fi-tpl-name" placeholder="例：使用教室決定通知">
+    </div>
+    <div class="form-group">
+      <label>本文（変数は {{変数名}} で記述）</label>
+      <textarea id="fi-tpl-body" class="tpl-body"></textarea>
+      <div class="hint">{{差出人名}} は設定の名前から自動補完されます（フォームには表示しません）</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-primary" onclick="submitTemplate()">
+        <span id="tpl-submit-label">追加</span>
+      </button>
+      <button class="btn btn-outline" id="tpl-cancel-btn" style="display:none;" onclick="cancelTplEdit()">キャンセル</button>
+    </div>
+  </div>
+
+  <hr class="div">
+
+  <div class="sec-title">表記ルール管理（JS自動チェック）</div>
+  <div class="card">
+    <table class="rules-tbl">
+      <thead><tr><th>NG表現</th><th>OK表現</th><th>メモ</th><th style="width:56px;"></th></tr></thead>
+      <tbody id="rules-tbody"><!-- js --></tbody>
+    </table>
+  </div>
+
+  <div class="add-form">
+    <div class="add-form-title">表記ルールを追加</div>
+    <div class="row">
+      <div class="form-group"><label>NG表現</label><input type="text" id="fi-rule-ng" placeholder="例：致します"></div>
+      <div class="form-group"><label>OK表現</label><input type="text" id="fi-rule-ok" placeholder="例：いたします"></div>
+      <div class="form-group"><label>メモ（任意）</label><input type="text" id="fi-rule-memo" placeholder="例：補助動詞はひらがな"></div>
+      <div><button class="btn btn-primary" onclick="addRule()">追加</button></div>
+    </div>
+  </div>
+
+  <hr class="div">
+
+  <div class="sec-title">AIチェック 追加ルール</div>
+  <div class="card">
+    <div class="form-group">
+      <label>Geminiに渡す追加ルール（自由記述）</label>
+      <textarea id="fi-ai-rules" class="ai-body"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="saveAIRules()">保存</button>
+    <span class="inline-msg" id="ai-rules-msg">保存しました</span>
+  </div>
+
+</div>
+
+<!-- ===== TAB: 設定 ===== -->
+<div id="tab-settings" class="tab-pane">
+  <div class="settings-wrap">
+    <div class="sec-title">設定</div>
+    <div class="card">
+      <div class="form-group">
+        <label>名前（差出人）</label>
+        <input type="text" id="fi-name" placeholder="例：山田 太郎">
+      </div>
+      <div class="form-group">
+        <label>Gemini APIキー</label>
+        <input type="password" id="fi-apikey" placeholder="AIチェック機能を使う場合に設定">
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()">保存</button>
+      <span class="inline-msg" id="settings-msg">保存しました</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 初期データ
+// ============================================================
+const DEFAULT_TEMPLATES = [
+  {
+    id: 1,
+    name: "使用教室決定通知",
+    body:
+`件名：【重要】【明大祭】使用教室決定のお知らせ
+
+{{団体名}} 御中
+
+お世話になっております。
+第142回明大祭実行委員会参加団体局教室部門の{{差出人名}}です。
+
+貴団体の使用教室が決定いたしましたので、ご確認ください。
+
+使用教室：{{使用教室}}
+企画実施日：{{企画実施日}}
+教室ID：{{教室ID}}
+
+教室IDは企画書作成時に必要となります。
+
+何かご不明な点がございましたらお気軽にご連絡ください。
+今後ともよろしくお願いいたします。
+
+{{差出人名}}
+＊------------------------------------------------＊
+第142回明大祭実行委員会 参加団体局 教室部門
+Email：142nd-kyousitu@meidaisai.jp
+URL：https://meidaisai.jp/
+＊------------------------------------------------＊`
+  },
+  {
+    id: 2,
+    name: "企画実施教室確定通知",
+    body:
+`件名：【重要】【明大祭】企画実施教室確定のお知らせ
+
+{{団体名}} 御中
+
+お世話になっております。
+第142回明大祭実行委員会参加団体局教室部門の{{差出人名}}です。
+
+貴団体の企画実施教室が確定いたしましたので、お知らせいたします。
+
+企画実施教室：{{企画実施教室}}
+教室ID：{{教室ID}}
+企画実施日：全日程、10月30日(金).31日(土).11月1日(日)
+
+必ず上記企画実施教室の下見をお願いいたします。
+また、教室IDは企画書記入の際にご使用いただきますので、ご確認ください。
+
+ご不明な点がございましたらお気軽にご連絡ください。
+今後ともよろしくお願いいたします。
+
+{{差出人名}}
+＊------------------------------------------------＊
+第142回明大祭実行委員会 参加団体局 教室部門
+Email：142nd-kyousitu@meidaisai.jp
+URL：https://meidaisai.jp/
+＊------------------------------------------------＊`
+  }
+];
+
+const DEFAULT_RULES = [
+  { ng: "致します",  ok: "いたします",   memo: "補助動詞はひらがな" },
+  { ng: "何か",      ok: "なにか",        memo: "" },
+  { ng: "及び",      ok: "および",        memo: "" },
+  { ng: "締切",      ok: "締め切り",      memo: "" },
+  { ng: "先程",      ok: "先ほど",        memo: "" },
+  { ng: "予め",      ok: "あらかじめ",    memo: "" },
+  { ng: "下さい",    ok: "ください",      memo: "補助動詞はひらがな" },
+  { ng: "問合せ",    ok: "問い合わせ",    memo: "" },
+  { ng: "問合わせ",  ok: "問い合わせ",    memo: "" },
+  { ng: "是非",      ok: "ぜひ",          memo: "" },
+  { ng: "全て",      ok: "すべて",        memo: "" },
+  { ng: "全く",      ok: "まったく",      memo: "" },
+  { ng: "分かる",    ok: "わかる",        memo: "" },
+  { ng: "解る",      ok: "わかる",        memo: "" },
+  { ng: "行なう",    ok: "行う",          memo: "" },
+  { ng: "皆様",      ok: "みなさま",      memo: "" },
+  { ng: "皆さま",    ok: "みなさま",      memo: "" },
+  { ng: "更に",      ok: "さらに",        memo: "" },
+  { ng: "且つ",      ok: "かつ",          memo: "" },
+  { ng: "尚",        ok: "なお",          memo: "" },
+  { ng: "但し",      ok: "ただし",        memo: "" }
+];
+
+const DEFAULT_AI_RULES =
+`以下は第142回明大祭実行委員会の表記基準の重要ルールです。
+
+【記号】
+- 記号は基本的に全角を使用する
+- ピリオド、コンマ、#、@、円記号、ハイフン、%、アンダーバーは半角
+- 曜日の括弧は半角：(金)、(土)、(日) のように
+- 読点は「、」を使用する
+
+【日付】
+- 明大祭開催日（10月30日.31日.11月1日）は半角括弧＋半角ピリオド：10月30日(金).31日(土).11月1日(日)
+- 通常の日付は半角括弧＋全角読点：10月29日(木)、30日(金)
+
+【単語】
+- 配付：一人ずつに配る場合（資料、チケット等）
+- 配布：大勢に広くいきわたらせる場合（ビラ等）
+- 「貸し出し」は動詞として使う場合。名詞は「貸出」
+- 「受け付け」は動詞として使う場合。名詞は「受付」
+
+【その他】
+- 文末は一文の場合「。」をつける。単語で終わる場合はつけない
+- 固有名詞の数字は漢数字：執行三役、局三役
+- 「祭り」「まつり」は使わず「祭」を使う`;
+
+// ============================================================
+// ストレージ
+// ============================================================
+const K = {
+  templates: 'meidaisai_templates',
+  rules:     'meidaisai_rules',
+  aiRules:   'meidaisai_ai_rules',
+  name:      'meidaisai_name',
+  apikey:    'meidaisai_apikey'
+};
+
+function load(key, def) {
+  const v = localStorage.getItem(key);
+  if (v === null) return def;
+  try { return JSON.parse(v); } catch { return def; }
+}
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+function initDefaults() {
+  if (!localStorage.getItem(K.templates)) save(K.templates, DEFAULT_TEMPLATES);
+  if (!localStorage.getItem(K.rules))     save(K.rules,     DEFAULT_RULES);
+  if (!localStorage.getItem(K.aiRules))   localStorage.setItem(K.aiRules, DEFAULT_AI_RULES);
+}
+
+// ============================================================
+// タブ切替
+// ============================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    btn.classList.add('active');
+
+    if (tab === 'manage') {
+      renderTplList();
+      renderRulesTable();
+      document.getElementById('fi-ai-rules').value = localStorage.getItem(K.aiRules) || '';
+    }
+    if (tab === 'settings') {
+      document.getElementById('fi-name').value   = localStorage.getItem(K.name)   || '';
+      document.getElementById('fi-apikey').value = localStorage.getItem(K.apikey) || '';
+    }
+  });
+});
+
+// ============================================================
+// ユーティリティ
+// ============================================================
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+
+function flashMsg(id) {
+  const el = document.getElementById(id);
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ============================================================
+// メール作成タブ
+// ============================================================
+let currentTpl   = null;
+let varValues    = {};
+let highlightOn  = false;
+
+function populateTplSelect() {
+  const tmpls  = load(K.templates, []);
+  const sel    = document.getElementById('tpl-select');
+  const prev   = sel.value;
+  sel.innerHTML = '<option value="">— テンプレートを選択 —</option>';
+  tmpls.forEach(t => {
+    const o = document.createElement('option');
+    o.value       = t.id;
+    o.textContent = t.name;
+    sel.appendChild(o);
+  });
+  if (prev) sel.value = prev;
+}
+
+document.getElementById('tpl-select').addEventListener('change', function() {
+  const id   = parseInt(this.value);
+  const tmpl = load(K.templates, []).find(t => t.id === id) || null;
+  currentTpl  = tmpl;
+  varValues   = {};
+  highlightOn = false;
+  hideResult();
+  renderVarForm();
+  renderPreview();
+});
+
+function extractVars(body) {
+  const re   = /\{\{(.+?)\}\}/g;
+  const vars = [];
+  const seen = new Set();
+  let m;
+  while ((m = re.exec(body)) !== null) {
+    const n = m[1];
+    if (n !== '差出人名' && !seen.has(n)) { seen.add(n); vars.push(n); }
+  }
+  return vars;
+}
+
+function renderVarForm() {
+  const el = document.getElementById('var-form');
+  el.innerHTML = '';
+  if (!currentTpl) return;
+
+  extractVars(currentTpl.body).forEach(name => {
+    const g   = document.createElement('div');
+    g.className = 'form-group';
+    const lbl = document.createElement('label');
+    lbl.textContent = name;
+    const inp = document.createElement('input');
+    inp.type        = 'text';
+    inp.placeholder = name + 'を入力';
+    inp.value       = varValues[name] || '';
+    inp.addEventListener('input', () => {
+      varValues[name] = inp.value;
+      highlightOn = false;
+      hideResult();
+      renderPreview();
+    });
+    g.appendChild(lbl);
+    g.appendChild(inp);
+    el.appendChild(g);
+  });
+}
+
+function getPlainText() {
+  if (!currentTpl) return '';
+  const sender = localStorage.getItem(K.name) || '（名前未設定）';
+  let   text   = currentTpl.body.replace(/\{\{差出人名\}\}/g, sender);
+  extractVars(currentTpl.body).forEach(n => {
+    const val = varValues[n] !== undefined ? varValues[n] : '';
+    text = text.replace(new RegExp('\\{\\{' + escRe(n) + '\\}\\}', 'g'), val || '{{' + n + '}}');
+  });
+  return text;
+}
+
+function buildHighlightedHTML(text) {
+  const rules   = load(K.rules, []);
+  const matches = [];
+
+  rules.forEach(r => {
+    if (!r.ng) return;
+    const re = new RegExp(escRe(r.ng), 'g');
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      matches.push({ s: m.index, e: m.index + r.ng.length, ng: r.ng, ok: r.ok });
+    }
+  });
+
+  matches.sort((a, b) => a.s - b.s);
+
+  // de-overlap (first match wins)
+  const final = [];
+  let lastE = 0;
+  for (const m of matches) {
+    if (m.s >= lastE) { final.push(m); lastE = m.e; }
+  }
+
+  let html = '';
+  let pos  = 0;
+  for (const m of final) {
+    html += esc(text.slice(pos, m.s));
+    html += `<span class="ng-highlight" title="→ ${esc(m.ok)}">${esc(m.ng)}</span>`;
+    pos = m.e;
+  }
+  html += esc(text.slice(pos));
+  return html;
+}
+
+function renderPreview(withHL) {
+  const el   = document.getElementById('preview-body');
+  const text = getPlainText();
+  if (!text) {
+    el.innerHTML = '<span style="color:#bbb;">テンプレートを選択してください。</span>';
+    return;
+  }
+  if (withHL) {
+    el.innerHTML = buildHighlightedHTML(text);
+  } else {
+    el.textContent = text;
+  }
+}
+
+// JS チェック
+function runJSCheck() {
+  const text = getPlainText();
+  if (!text) { alert('テンプレートを選択してください。'); return; }
+
+  const rules   = load(K.rules, []);
+  const found   = [];
+  rules.forEach(r => {
+    if (!r.ng) return;
+    const re = new RegExp(escRe(r.ng), 'g');
+    const ms = text.match(re);
+    if (ms) found.push({ ng: r.ng, ok: r.ok, memo: r.memo, cnt: ms.length });
+  });
+
+  highlightOn = true;
+  renderPreview(true);
+
+  if (found.length === 0) {
+    showResult('表記チェック結果（JS）',
+      '<span style="color:#178a35;font-weight:bold;">✓ NG表記は見つかりませんでした。</span>');
+  } else {
+    const ul = document.createElement('ul');
+    ul.className = 'ng-list';
+    found.forEach(f => {
+      const li = document.createElement('li');
+      li.textContent = `「${f.ng}」→「${f.ok}」（${f.cnt}箇所）` + (f.memo ? ` — ${f.memo}` : '');
+      ul.appendChild(li);
+    });
+    const wrap = document.createElement('div');
+    wrap.appendChild(ul);
+    showResultNode('表記チェック結果（JS）', wrap);
+  }
+}
+
+// ============================================================
+// Gemini API 共通ユーティリティ
+// ============================================================
+const GEMINI_MODEL    = 'gemini-2.5-flash';
+const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+function buildPrompt(text) {
+  const baseRules  = DEFAULT_AI_RULES;
+  const extraRules = localStorage.getItem(K.aiRules) || '';
+  const rules = extraRules && extraRules !== baseRules
+    ? baseRules + '\n\n【追加ルール】\n' + extraRules
+    : baseRules;
+
+  const jsRules = load(K.rules, []);
+  const jsRulesText = jsRules.length > 0
+    ? '\n\n【表記ルール（別途自動チェック済み）】\n以下のNG/OK表記は自動チェックで既に確認されます。これらと矛盾する指摘は絶対にしないこと：\n' +
+      jsRules.map(r => `NG「${r.ng}」→ OK「${r.ok}」${r.memo ? `（${r.memo}）` : ''}`).join('\n')
+    : '';
+
+  return `あなたはメール文章の校正担当者です。以下のルールに従って、メール本文を確認してください。
+
+${rules}${jsRulesText}
+
+---
+【メール本文】
+${text}
+---
+
+【チェック時の厳守事項】
+- {{変数名}} 形式のプレースホルダーはまだ入力されていない変数です。その内容・表記についての指摘は一切不要です。
+- 実際にルール違反が確認できる箇所のみを指摘してください。「〜の可能性があります」「〜かもしれません」といった曖昧な指摘は絶対にしないこと。テキストを見て明確に違反と判断できるものだけ報告してください。
+- 問題がない場合は「問題ありません」とだけ明記してください。
+- 指摘の際は、問題箇所と修正案を簡潔に示してください。`;
+}
+
+async function callGeminiAPI(prompt, { onRetry } = {}) {
+  const apiKey = localStorage.getItem(K.apikey) || '';
+  if (!apiKey) throw Object.assign(new Error('NO_API_KEY'), { type: 'no_key' });
+
+  const url = `${GEMINI_ENDPOINT}?key=${apiKey}`;
+
+  console.group('🤖 Gemini AIチェック');
+  console.log('モデル       :', GEMINI_MODEL);
+  console.log('エンドポイント:', GEMINI_ENDPOINT);
+  console.log('プロンプト長  :', prompt.length, '文字');
+
+  const MAX_RETRIES = 2;
+  const RETRY_DELAYS = [4000, 8000];
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    let res, data;
+    try {
+      res  = await fetch(url, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      console.log(`HTTPステータス (試行${attempt + 1}):`, res.status, res.statusText);
+
+      data = await res.json().catch(() => ({}));
+      console.log('レスポンス    :', data);
+
+      if (!res.ok) {
+        const msg  = data?.error?.message || `HTTP ${res.status}`;
+        const code = data?.error?.code    || res.status;
+        const err  = Object.assign(new Error(msg), { type: 'api_error', code, raw: data });
+
+        if (res.status === 503 && attempt < MAX_RETRIES) {
+          const delay = RETRY_DELAYS[attempt];
+          console.warn(`503エラー。${delay / 1000}秒後にリトライ (${attempt + 1}/${MAX_RETRIES})...`);
+          if (onRetry) onRetry(attempt + 1, MAX_RETRIES, delay);
+          await new Promise(r => setTimeout(r, delay));
+          continue;
+        }
+        throw err;
+      }
+
+      const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || '（応答を取得できませんでした）';
+      console.log('回答長        :', answer.length, '文字');
+      console.groupEnd();
+      return answer;
+
+    } catch (e) {
+      if (!e.type) e = Object.assign(e, { type: 'network' });
+      console.error('エラー内容    :', e);
+      console.groupEnd();
+      throw e;
+    }
+  }
+}
+
+function friendlyError(e) {
+  const msg  = (e.message || '').toLowerCase();
+  const code = e.code || 0;
+  const type = e.type || '';
+
+  if (type === 'no_key')
+    return '設定画面でGemini APIキーを登録してください。';
+  if (code === 401 || msg.includes('api_key_invalid') || msg.includes('invalid api key'))
+    return 'APIキーが無効です。Google AI Studioで正しいキーを確認してください。';
+  if (code === 403 || msg.includes('permission_denied'))
+    return 'APIキーに権限がありません。Google AI StudioでGenerative Language APIが有効か確認してください。';
+  if (code === 429 || msg.includes('quota') || msg.includes('resource_exhausted'))
+    return '利用上限に達しました（クォータ超過）。\n\n【確認先】\n・Google AI Studio → 使用状況\n・Google Cloud Console → お支払い → 課金を有効化\n\n課金を有効にすると無料枠が使えるようになります。';
+  if (code === 404 || msg.includes('not found'))
+    return `モデル「${GEMINI_MODEL}」が見つかりません。モデル名が変更された可能性があります。`;
+  if (code === 503 || msg.includes('high demand') || msg.includes('overloaded') || msg.includes('service unavailable'))
+    return 'Geminiサーバーが高負荷状態のため応答できませんでした。\n自動リトライしましたが改善しませんでした。しばらく待ってから再度お試しください。';
+  if (type === 'network' || msg.includes('failed to fetch') || msg.includes('networkerror'))
+    return 'ネットワークエラーです。インターネット接続を確認してください。';
+  if (code === 400 || msg.includes('invalid_argument'))
+    return 'リクエストが不正です（400エラー）。入力内容を確認してください。';
+  return `予期しないエラーが発生しました。\n詳細はブラウザのコンソール（F12）を確認してください。\n\n[${code || 'ERR'}] ${e.message}`;
+}
+
+// AI チェック（テンプレートタブ）
+async function runAICheck() {
+  const text = getPlainText();
+  if (!text) { alert('テンプレートを選択してください。'); return; }
+
+  const btn = document.getElementById('btn-ai-check');
+  btn.disabled  = true;
+  btn.innerHTML = '<span class="spin"></span>チェック中...';
+  showResult('AIチェック（Gemini）', '<span style="color:#999;"><span class="spin"></span>Gemini APIに問い合わせ中...</span>');
+
+  try {
+    const answer = await callGeminiAPI(buildPrompt(text), {
+      onRetry: (attempt, max, delay) => {
+        showResult('AIチェック（Gemini）',
+          `<span style="color:#999;"><span class="spin"></span>サーバー高負荷のためリトライ中... (${attempt}/${max}、${delay / 1000}秒後)</span>`);
+      }
+    });
+    showResult('AIチェック結果（Gemini）',
+      `<pre style="white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.7;">${esc(answer)}</pre>`);
+  } catch (e) {
+    showResult('AIチェック — エラー',
+      `<span style="color:#cc0000;white-space:pre-wrap;">⚠ ${esc(friendlyError(e))}</span>`);
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = 'AIチェック（Gemini）';
+  }
+}
+
+function showResult(title, html) {
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-body').innerHTML    = html;
+  document.getElementById('result-area').classList.add('show');
+}
+function showResultNode(title, node) {
+  document.getElementById('result-title').textContent = title;
+  const body = document.getElementById('result-body');
+  body.innerHTML = '';
+  body.appendChild(node);
+  document.getElementById('result-area').classList.add('show');
+}
+function hideResult() {
+  document.getElementById('result-area').classList.remove('show');
+}
+
+// コピー
+function copyPreview() {
+  const text = getPlainText();
+  if (!text) return;
+  const done = () => flashMsg('copy-msg');
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); cb(); } catch {}
+  document.body.removeChild(ta);
+}
+
+// ============================================================
+// 自由入力チェックタブ
+// ============================================================
+function getFreeText() {
+  return document.getElementById('free-input').value;
+}
+
+function updateFreePreview(withHL) {
+  const el   = document.getElementById('free-preview');
+  const text = getFreeText();
+  if (!text.trim()) {
+    el.innerHTML = '<span style="color:#bbb;">左のテキストエリアに入力してから、チェックを実行してください。</span>';
+    return;
+  }
+  if (withHL) {
+    el.innerHTML = buildHighlightedHTML(text);
+  } else {
+    el.textContent = text;
+  }
+}
+
+function runFreeJSCheck() {
+  const text = getFreeText();
+  if (!text.trim()) { alert('本文を入力してください。'); return; }
+
+  const rules = load(K.rules, []);
+  const found = [];
+  rules.forEach(r => {
+    if (!r.ng) return;
+    const re = new RegExp(escRe(r.ng), 'g');
+    const ms = text.match(re);
+    if (ms) found.push({ ng: r.ng, ok: r.ok, memo: r.memo, cnt: ms.length });
+  });
+
+  updateFreePreview(true);
+
+  if (found.length === 0) {
+    showFreeResult('表記チェック結果（JS）',
+      '<span style="color:#178a35;font-weight:bold;">✓ NG表記は見つかりませんでした。</span>');
+  } else {
+    const ul = document.createElement('ul');
+    ul.className = 'ng-list';
+    found.forEach(f => {
+      const li = document.createElement('li');
+      li.textContent = `「${f.ng}」→「${f.ok}」（${f.cnt}箇所）` + (f.memo ? ` — ${f.memo}` : '');
+      ul.appendChild(li);
+    });
+    const wrap = document.createElement('div');
+    wrap.appendChild(ul);
+    showFreeResultNode('表記チェック結果（JS）', wrap);
+  }
+}
+
+// AI チェック（自由入力タブ）
+async function runFreeAICheck() {
+  const text = getFreeText();
+  if (!text.trim()) { alert('本文を入力してください。'); return; }
+
+  const btn = document.getElementById('free-ai-btn');
+  btn.disabled  = true;
+  btn.innerHTML = '<span class="spin"></span>チェック中...';
+  showFreeResult('AIチェック（Gemini）', '<span style="color:#999;"><span class="spin"></span>Gemini APIに問い合わせ中...</span>');
+
+  try {
+    const answer = await callGeminiAPI(buildPrompt(text), {
+      onRetry: (attempt, max, delay) => {
+        showFreeResult('AIチェック（Gemini）',
+          `<span style="color:#999;"><span class="spin"></span>サーバー高負荷のためリトライ中... (${attempt}/${max}、${delay / 1000}秒後)</span>`);
+      }
+    });
+    showFreeResult('AIチェック結果（Gemini）',
+      `<pre style="white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.7;">${esc(answer)}</pre>`);
+  } catch (e) {
+    showFreeResult('AIチェック — エラー',
+      `<span style="color:#cc0000;white-space:pre-wrap;">⚠ ${esc(friendlyError(e))}</span>`);
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = 'AIチェック（Gemini）';
+  }
+}
+
+function showFreeResult(title, html) {
+  document.getElementById('free-result-title').textContent = title;
+  document.getElementById('free-result-body').innerHTML    = html;
+  document.getElementById('free-result-area').classList.add('show');
+}
+function showFreeResultNode(title, node) {
+  document.getElementById('free-result-title').textContent = title;
+  const body = document.getElementById('free-result-body');
+  body.innerHTML = '';
+  body.appendChild(node);
+  document.getElementById('free-result-area').classList.add('show');
+}
+
+function copyFreeInput() {
+  const text = getFreeText();
+  if (!text) return;
+  const done = () => flashMsg('free-copy-msg');
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+// ============================================================
+// テンプレート管理
+// ============================================================
+let editingTplId = null;
+
+function renderTplList() {
+  const tmpls = load(K.templates, []);
+  const card  = document.getElementById('tpl-list-card');
+  if (!tmpls.length) {
+    card.innerHTML = '<p style="color:#aaa;padding:6px;">テンプレートがありません。</p>';
+    return;
+  }
+  card.innerHTML = '';
+  tmpls.forEach(t => {
+    const div  = document.createElement('div');
+    div.className = 'tpl-item';
+
+    const info = document.createElement('div');
+    info.className = 'tpl-item-info';
+    info.innerHTML = `<div class="tpl-item-name">${esc(t.name)}</div>
+      <div class="tpl-item-preview">${esc(t.body.slice(0,80))}…</div>`;
+
+    const btns = document.createElement('div');
+    btns.className = 'tpl-item-btns';
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'btn btn-outline btn-sm';
+    editBtn.textContent = '編集';
+    editBtn.onclick = () => startTplEdit(t.id);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-danger btn-sm';
+    delBtn.textContent = '削除';
+    delBtn.onclick = () => deleteTpl(t.id);
+
+    btns.appendChild(editBtn);
+    btns.appendChild(delBtn);
+    div.appendChild(info);
+    div.appendChild(btns);
+    card.appendChild(div);
+  });
+}
+
+function startTplEdit(id) {
+  const t = load(K.templates, []).find(t => t.id === id);
+  if (!t) return;
+  editingTplId = id;
+  document.getElementById('fi-tpl-name').value   = t.name;
+  document.getElementById('fi-tpl-body').value   = t.body;
+  document.getElementById('tpl-form-title').textContent  = 'テンプレートを編集';
+  document.getElementById('tpl-submit-label').textContent = '更新';
+  document.getElementById('tpl-cancel-btn').style.display = 'inline-block';
+  document.getElementById('fi-tpl-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function cancelTplEdit() {
+  editingTplId = null;
+  document.getElementById('fi-tpl-name').value   = '';
+  document.getElementById('fi-tpl-body').value   = '';
+  document.getElementById('tpl-form-title').textContent  = 'テンプレートを追加';
+  document.getElementById('tpl-submit-label').textContent = '追加';
+  document.getElementById('tpl-cancel-btn').style.display = 'none';
+}
+
+function submitTemplate() {
+  const name = document.getElementById('fi-tpl-name').value.trim();
+  const body = document.getElementById('fi-tpl-body').value;
+  if (!name || !body.trim()) { alert('テンプレート名と本文を入力してください。'); return; }
+
+  const tmpls = load(K.templates, []);
+  if (editingTplId !== null) {
+    const idx = tmpls.findIndex(t => t.id === editingTplId);
+    if (idx !== -1) { tmpls[idx].name = name; tmpls[idx].body = body; }
+  } else {
+    const newId = tmpls.length ? Math.max(...tmpls.map(t => t.id)) + 1 : 1;
+    tmpls.push({ id: newId, name, body });
+  }
+  save(K.templates, tmpls);
+  cancelTplEdit();
+  renderTplList();
+  populateTplSelect();
+}
+
+function deleteTpl(id) {
+  if (!confirm('このテンプレートを削除しますか？')) return;
+  const tmpls = load(K.templates, []).filter(t => t.id !== id);
+  save(K.templates, tmpls);
+  renderTplList();
+  populateTplSelect();
+  if (currentTpl?.id === id) {
+    currentTpl = null; varValues = {}; highlightOn = false;
+    document.getElementById('tpl-select').value = '';
+    renderVarForm(); renderPreview();
+  }
+}
+
+// ============================================================
+// 表記ルール管理
+// ============================================================
+function renderRulesTable() {
+  const rules = load(K.rules, []);
+  const tbody = document.getElementById('rules-tbody');
+  tbody.innerHTML = '';
+  if (!rules.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:14px;">ルールがありません。</td></tr>';
+    return;
+  }
+  rules.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="ng-word">${esc(r.ng)}</span></td>
+      <td><span class="ok-word">${esc(r.ok)}</span></td>
+      <td style="color:#777;font-size:12px;">${esc(r.memo || '')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteRule(${i})">削除</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function addRule() {
+  const ng   = document.getElementById('fi-rule-ng').value.trim();
+  const ok   = document.getElementById('fi-rule-ok').value.trim();
+  const memo = document.getElementById('fi-rule-memo').value.trim();
+  if (!ng || !ok) { alert('NG表現とOK表現を入力してください。'); return; }
+  const rules = load(K.rules, []);
+  rules.push({ ng, ok, memo });
+  save(K.rules, rules);
+  document.getElementById('fi-rule-ng').value   = '';
+  document.getElementById('fi-rule-ok').value   = '';
+  document.getElementById('fi-rule-memo').value = '';
+  renderRulesTable();
+}
+
+function deleteRule(idx) {
+  if (!confirm('このルールを削除しますか？')) return;
+  const rules = load(K.rules, []);
+  rules.splice(idx, 1);
+  save(K.rules, rules);
+  renderRulesTable();
+}
+
+// ============================================================
+// AIルール保存
+// ============================================================
+function saveAIRules() {
+  localStorage.setItem(K.aiRules, document.getElementById('fi-ai-rules').value);
+  flashMsg('ai-rules-msg');
+}
+
+// ============================================================
+// 設定保存
+// ============================================================
+function saveSettings() {
+  const name   = document.getElementById('fi-name').value.trim();
+  const apikey = document.getElementById('fi-apikey').value.trim();
+  if (name)   localStorage.setItem(K.name,   name);   else localStorage.removeItem(K.name);
+  if (apikey) localStorage.setItem(K.apikey, apikey); else localStorage.removeItem(K.apikey);
+  flashMsg('settings-msg');
+  if (currentTpl) renderPreview(highlightOn);
+}
+
+// ============================================================
+// 初期化
+// ============================================================
+initDefaults();
+populateTplSelect();
+
+// 自由入力：タイピング中はハイライトをリセットしてプレビューを同期
+document.getElementById('free-input').addEventListener('input', () => {
+  document.getElementById('free-result-area').classList.remove('show');
+  updateFreePreview(false);
+});
+</script>
+</body>
+</html>
